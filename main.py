@@ -32,6 +32,17 @@ def inject_date():
     return {
         "date": date
     }
+
+def author_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        post = db.get_or_404(BlogPost, kwargs["post_id"])
+
+        if post.author_id != current_user.id:
+            abort(403)
+
+        return f(*args, **kwargs)
+    return decorated
 my_email = os.environ.get("email")
 my_email_password = os.environ.get("password")
 # TODO: Configure Flask-Login
@@ -259,6 +270,7 @@ def add_new_post():
 
 # TODO: Use a decorator so only an admin user can edit a post
 @app.route("/edit-post/<int:post_id>", methods=["GET", "POST"])
+@author_required
 @login_required
 def edit_post(post_id):
     post = db.get_or_404(BlogPost, post_id)
@@ -280,6 +292,7 @@ def edit_post(post_id):
 
 # TODO: Use a decorator so only an admin user can delete a post
 @app.route("/delete/<int:post_id>")
+@author_required
 @login_required
 def delete_post(post_id):
     if(not current_user.is_authenticated):
