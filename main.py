@@ -20,13 +20,12 @@ from forms import LoginForm
 from forms import CommentForm
 from forms import ContactForm
 from datetime import date
+import resend
 load_dotenv()
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get("secret_key")
 ckeditor = CKEditor(app)
 Bootstrap5(app)
-from datetime import date
-
 @app.context_processor
 def inject_date():
     return {
@@ -45,6 +44,9 @@ def author_required(f):
     return decorated
 my_email = os.environ.get("email")
 my_email_password = os.environ.get("password")
+resend.api_key = os.environ.get("RESEND_API_KEY")
+FROM_EMAIL = os.environ.get("FROM_EMAIL")
+TO_EMAIL = os.environ.get("TO_EMAIL")
 # TODO: Configure Flask-Login
 # CREATE DATABASE
 class Base(DeclarativeBase):
@@ -301,32 +303,117 @@ def delete_post(post_id):
 @app.route("/about")
 def about():
     return render_template("about.html")
-
 @app.route("/contact", methods=["GET", "POST"])
 def contact():
     form = ContactForm()
 
     if form.validate_on_submit():
+
+        html = f"""
+        <!DOCTYPE html>
+        <html>
+
+        <body style="margin:0;padding:0;background:#f5f5f5;font-family:Arial,sans-serif;">
+
+        <div style="max-width:650px;margin:40px auto;background:white;
+                    border-radius:12px;overflow:hidden;
+                    box-shadow:0 0 20px rgba(0,0,0,0.08);">
+
+            <div style="background:#0d6efd;padding:30px;text-align:center;color:white;">
+                <h1 style="margin:0;">📩 Blog Bazar</h1>
+                <p style="margin-top:10px;font-size:16px;">
+                    New Contact Form Submission
+                </p>
+            </div>
+
+            <div style="padding:35px;">
+
+                <table style="width:100%;border-collapse:collapse;font-size:16px;">
+
+                    <tr>
+                        <td style="padding:10px;font-weight:bold;width:120px;">
+                            👤 Name
+                        </td>
+
+                        <td style="padding:10px;">
+                            {form.name.data}
+                        </td>
+                    </tr>
+
+                    <tr style="background:#f8f9fa;">
+                        <td style="padding:10px;font-weight:bold;">
+                            📧 Email
+                        </td>
+
+                        <td style="padding:10px;">
+                            {form.email.data}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td style="padding:10px;font-weight:bold;">
+                            📱 Phone
+                        </td>
+
+                        <td style="padding:10px;">
+                            {form.number.data}
+                        </td>
+                    </tr>
+
+                </table>
+
+                <hr style="margin:30px 0;">
+
+                <h2 style="color:#333;">Message</h2>
+
+                <div style="
+                    background:#fafafa;
+                    padding:20px;
+                    border-left:5px solid #0d6efd;
+                    border-radius:8px;
+                    white-space:pre-wrap;
+                    line-height:1.7;
+                    color:#444;
+                ">
+                    {form.message.data}
+                </div>
+
+            </div>
+
+            <div style="
+                background:#f8f9fa;
+                text-align:center;
+                padding:20px;
+                color:#777;
+                font-size:14px;
+            ">
+
+                Sent from <b>Blog Bazar Contact Form</b>
+
+            </div>
+
+        </div>
+
+        </body>
+        </html>
+        """
+
         try:
-            with smtplib.SMTP("smtp.gmail.com", 587) as connection:
-                connection.starttls()
-                connection.login(user=my_email, password=my_email_password)
-                connection.sendmail(
-                    from_addr=my_email,
-                    to_addrs="harshbaghel0078@gmail.com",
-                    msg=f"Subject: Blog Contact\n\n"
-                        f"Name: {form.name.data}\n"
-                        f"Email: {form.email.data}\n"
-                        f"Phone: {form.number.data}\n"
-                        f"Message: {form.message.data}"
-                )
+
+            resend.Emails.send({
+                "from": f"Blog Bazar <{FROM_EMAIL}>",
+                "to": [TO_EMAIL],
+                "subject": f"📩 New Contact Message from {form.name.data}",
+                "html": html
+            })
 
             flash("Message sent successfully!", "success")
             return redirect(url_for("contact"))
 
+
         except Exception as e:
-            print("Error:", e)
-            flash("Failed to send message. Try again.", "danger")
+            print(e)
+            flash("Unable to send message. Please try again later.", "danger")
 
     return render_template("contact.html", form=form)
 @login_manager.user_loader
