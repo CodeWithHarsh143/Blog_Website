@@ -166,7 +166,6 @@ with app.app_context():
     db.create_all()
 
 
-# TODO: Use Werkzeug to hash the user's password when creating a new user.
 @app.route('/register',methods = ['GET','POST'])
 def register():
     form = RegisterForm()
@@ -195,7 +194,6 @@ def register():
     return render_template("register.html",form = form)
 
 
-# TODO: Retrieve a user from the database based on their email.
 @app.route('/login',methods = ['GET','POST'])
 def login():
     form = LoginForm()
@@ -226,7 +224,6 @@ def get_all_posts():
     return render_template("index.html", all_posts=posts)
 
 
-# TODO: Allow logged-in users to comment on posts
 @app.route("/post/<int:post_id>" , methods = ["GET","POST"])
 def show_post(post_id):
     requested_post = db.get_or_404(BlogPost, post_id)
@@ -246,7 +243,6 @@ def show_post(post_id):
     return render_template("post.html", post=requested_post , comment_form = form ,current_user = current_user)
 
 
-# TODO: Use a decorator so only an admin user can create a new post
 @app.route("/new-post", methods=["GET", "POST"])
 def add_new_post():
     if not current_user.is_authenticated:
@@ -268,10 +264,9 @@ def add_new_post():
     return render_template("make-post.html", form=form)
 
 
-# TODO: Use a decorator so only an admin user can edit a post
 @app.route("/edit-post/<int:post_id>", methods=["GET", "POST"])
-@author_required
 @login_required
+@author_required
 def edit_post(post_id):
     post = db.get_or_404(BlogPost, post_id)
     edit_form = CreatePostForm(
@@ -290,10 +285,9 @@ def edit_post(post_id):
     return render_template("make-post.html", form=edit_form, is_edit=True)
 
 
-# TODO: Use a decorator so only an admin user can delete a post
 @app.route("/delete/<int:post_id>")
-@author_required
 @login_required
+@author_required
 def delete_post(post_id):
     if(not current_user.is_authenticated):
         flash("Sorry you have to login first" , "info")
@@ -317,9 +311,6 @@ def contact():
             with smtplib.SMTP("smtp.gmail.com", 587) as connection:
                 connection.starttls()
                 connection.login(user=my_email, password=my_email_password)
-                print("EMAIL_USER:", os.environ.get("EMAIL_USER"))
-                print("EMAIL_PASS:", os.environ.get("EMAIL_PASS"))
-                print("Password length:", len(os.environ.get("EMAIL_PASS", "")))
                 connection.sendmail(
                     from_addr=my_email,
                     to_addrs="harshbaghel0078@gmail.com",
@@ -343,4 +334,4 @@ def load_user(user_id):
     return User.query.get(int(user_id))
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5002)
+    app.run(debug=False, port=5002)
