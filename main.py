@@ -294,9 +294,14 @@ def delete_post(post_id):
     if(not current_user.is_authenticated):
         flash("Sorry you have to login first" , "info")
         return redirect(url_for('login'))
-    post_to_delete = db.get_or_404(BlogPost, post_id)
-    db.session.delete(post_to_delete)
-    db.session.commit()
+    try:
+      post_to_delete = db.get_or_404(BlogPost, post_id)
+      db.session.delete(post_to_delete)
+      db.session.commit()
+      flash("Your post is deleted","success")
+    except Exception as e:
+      print(e)
+      flash("Your post is not deleted,Please try agian","alert")
     return redirect(url_for('get_all_posts'))
 
 
@@ -416,6 +421,20 @@ def contact():
             flash("Unable to send message. Please try again later.", "danger")
 
     return render_template("contact.html", form=form)
+
+@app.route("/delete/ <int:comment_id>")
+def delete_comment(comment_id):
+  try:
+    comments = db.get_or_404(Comment , comment_id)
+    db.session.delete(comments)
+    db.session.commit()
+    flash("Your comment is deleted" , "success")
+  except Exception as e:
+    print(e)
+    flash("Unable to delete comment,Please try again","danger")
+  return redirect(url_for('show_post',post_id = comments.post_id))
+
+
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))

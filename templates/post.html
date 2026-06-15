@@ -20,6 +20,20 @@
 </header>
 
 <!-- Post Content -->
+  <div class="col-lg-8 col-md-10 mx-auto">
+        <!--TODO: render your registration form here-->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close">
+          </button>
+        </div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+       </div>
 <article>
   <div class="container px-4 px-lg-5">
     <div class="row gx-4 gx-lg-5 justify-content-center">
@@ -50,6 +64,9 @@
               <div class="commentText">
                 <p>{{comment.text}}</p>
                 <span class="date sub-text">"{{comment.author.name}}</span>
+                {% if current_user.is_authenticated and current_user.id == comment.author_id%}
+            <a href="{{url_for('delete_comment', comment_id=comment.id) }}">✘</a>
+           {% endif %}
               </div>
             </li>
             {% endfor %}
